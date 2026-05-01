@@ -1,0 +1,57 @@
+import pandas as pd
+import matplotlib.pyplot as plt
+import yfinance as yf
+from datetime import datetime, timedelta
+
+class SmartDataAgent:
+    def __init__(self, tickers):
+        self.tickers = tickers
+        self.data = {}
+
+    def fetch_data(self, period='1mo', interval='1d'):
+        """抓取股票历史数据"""
+        for ticker in self.tickers:
+            df = yf.download(ticker, period=period, interval=interval)
+            df['Ticker'] = ticker
+            self.data[ticker] = df
+        print("✅ 数据抓取完成")
+
+    def analyze(self):
+        """生成统计指标和趋势"""
+        analysis_results = {}
+        for ticker, df in self.data.items():
+            df['Daily Return'] = df['Adj Close'].pct_change()
+            analysis_results[ticker] = {
+                'mean_return': df['Daily Return'].mean(),
+                'volatility': df['Daily Return'].std(),
+                'latest_close': df['Adj Close'].iloc[-1]
+            }
+        self.analysis_results = analysis_results
+        print("✅ 数据分析完成")
+
+    def plot_report(self):
+        """生成可视化报告"""
+        plt.figure(figsize=(10,6))
+        for ticker, df in self.data.items():
+            plt.plot(df.index, df['Adj Close'], label=ticker)
+        plt.title("Stock Price Trend")
+        plt.xlabel("Date")
+        plt.ylabel("Adj Close Price")
+        plt.legend()
+        plt.grid(True)
+        report_file = f"data_report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.png"
+        plt.savefig(report_file)
+        print(f"✅ 报告生成完成: {report_file}")
+        plt.show()
+
+    def run(self):
+        self.fetch_data()
+        self.analyze()
+        self.plot_report()
+        print("🎯 Agent 执行完成")
+
+# 使用示例
+if __name__ == "__main__":
+    tickers = ['AAPL', 'MSFT', 'GOOG']  # 可替换为你关心的数据源
+    agent = SmartDataAgent(tickers)
+    agent.run()
